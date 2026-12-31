@@ -282,4 +282,44 @@ mod tests {
         let pvk = prepare_verifying_key(&vk);
         assert!(Groth16::<Bn254>::verify_proof(&pvk, &proof, &public).unwrap());
     }
+
+    fn verifies(proof: &Proof<Bn254>, public: &[Fr]) -> bool {
+        let vk = parse_verifying_key(VERIFYING_KEY).unwrap();
+        let pvk = prepare_verifying_key(&vk);
+        Groth16::<Bn254>::verify_proof(&pvk, proof, public).unwrap()
+    }
+
+    // Cheating tests
+    #[test]
+    fn changed_public_inputs_are_rejected() {
+        let proof = parse_proof(PROOF).unwrap();
+        let public = parse_public_signals(PUBLIC).unwrap();
+        assert!(verifies(&proof, &public));
+
+        for i in 0..public.len() {
+            let mut changed = public.clone();
+            changed[i] += Fr::from(1);
+            assert!(!verifies(&proof, &changed), "input {i} was changed");
+        }
+    }
+
+    #[test]
+    fn changed_proof_is_rejected() {
+        let mut proof = parse_proof(PROOF).unwrap();
+        let public = parse_public_signals(PUBLIC).unwrap();
+
+        // Still a valid point on the curve, but not the one Alice computed
+        proof.c = G1Affine::generator();
+        assert!(!verifies(&proof, &public));
+    }
+
+    #[test]
+    fn missing_public_input_is_an_error() {
+        let vk = parse_verifying_key(VERIFYING_KEY).unwrap();
+        let pvk = prepare_verifying_key(&vk);
+        let proof = parse_proof(PROOF).unwrap();
+        let public = parse_public_signals(PUBLIC).unwrap();
+
+        assert!(Groth16::<Bn254>::verify_proof(&pvk, &proof, &public[..2]).is_err());
+    }
 }
