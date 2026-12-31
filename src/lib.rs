@@ -1,3 +1,5 @@
+pub mod snarkjs;
+
 #[cfg(test)]
 mod tests {
     // Fq = a point's x and y coordinates
