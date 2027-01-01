@@ -1,3 +1,4 @@
+pub mod layer;
 pub mod snarkjs;
 
 #[cfg(test)]
